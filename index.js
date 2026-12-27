@@ -1,61 +1,54 @@
 import express from 'express'
-const app = express()
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { db } from './lowdb/index.js'
-import { createServer } from 'http'
+import { createServer } from 'node:http'
 import { Server } from 'socket.io'
+import { initDb } from './lowdb/index.js'
 import { taskGetUserItemsAndTime } from './controllers/UserController.js'
+import { getIsSetup } from './controllers/AdminSettingsController.js'
+import { Socket } from './socket/setup.js'
 
+const app = express()
 const server = createServer(app)
 const io = new Server(server, {
-    cors: {
-        origin: '*'
-    }
+  cors: {
+    origin: '*'
+  }
 })
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
-import { Socket } from './socket/setup.js'
+const publicPath = join(__dirname, './public')
 
-// Client files
-const path = join(__dirname, './public')
-app.use(express.static(path))
+app.use(express.static(publicPath))
 app.get('/*', (req, res) => {
-  res.sendFile(join(path, 'index.html'));
-});
+  res.sendFile(join(publicPath, 'index.html'))
+})
 
-//DB read and initial setup if none
-(async () => {
-  console.log(db)
-  await db.read()
-  if (!db.data) db.data = {
-    adminSettings: {},
-    users: [],
-    items: [],
-    userItemAssociations: []
-  }; await db.write();
-})()
+await initDb()
 
 io.on('connection', (socket) => {
   console.log('client connected:', socket.id)
-  new Socket(socket).clientConnection()
+  new Socket(io, socket).clientConnection()
 })
 
-//Setup for timer counts; tested with at least 50 users with timed items in one Docker container
-io.emit('', () => {
-  setInterval(
-    async () => {
-      try{
-        const allUsers = await taskGetUserItemsAndTime()
-        io.emit('updateCheckout', allUsers, () => {})
-      } catch(err){
-        console.log(err)
-        console.log('This is most likely due to needing first time setup. Please go to app webpage to get started.')
-      }
-    }, 1000
-  )
-})
+// Tick timers once per second for checked-out timed items
+let ticking = false
+setInterval(async () => {
+  if (ticking) return
+  ticking = true
+  try {
+    if (await getIsSetup()) {
+      const allUsers = await taskGetUserItemsAndTime()
+      io.emit('updateCheckout', allUsers)
+    }
+  } catch (err) {
+    console.error('Timer tick error:', err)
+  } finally {
+    ticking = false
+  }
+}, 1000)
 
-server.listen(3001, () => {
-  console.log('listening on http://localhost:3001')
-});
+const PORT = Number(process.env.PORT) || 3001
+server.listen(PORT, () => {
+  console.log(`ExpressAcc listening on http://localhost:${PORT}`)
+})

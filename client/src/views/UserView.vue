@@ -1,122 +1,51 @@
 <template>
-<!--    {{ userInfo }}-->
-<!--    {{items}}-->
-  <div v-if="!pageLoading">
-  <Numpad v-if="!isLoggedIn" :user-pin="userInfo.userPin" @set-is-logged-in="setIsLoggedIn" />
-  <v-card flat width="500" v-if="isLoggedIn">
-    <v-card-title>{{ userInfo.userName }}</v-card-title>
-    <v-card-text>
-      <v-select v-if="!itemCheckedOut"
-          v-model="selectedItem"
-          :items="computedItems"
-          item-title="itemName"
-          item-value="itemName"
-          return-object
-      ></v-select>
-      <div v-else>
-        Would you like to check the following item back in?
-        <v-text-field v-model="itemCheckedOut" variant="plain" readonly/>
-      </div>
-
-    </v-card-text>
-    <v-card-actions>
-      <v-btn
-          block
-          variant="elevated"
-          color="primary"
-          size="x-large"
-          @click="checkoutOrCheckIn">
-        {{itemCheckedOut ? 'Check-in' : 'Checkout'}}
-      </v-btn>
-    </v-card-actions>
-    <v-card-actions>
-      <v-btn block variant="elevated" color="error" size="x-large" @click="router.back()">Back</v-btn>
-    </v-card-actions>
-  </v-card>
-</div>
+  <div class="user-page">
+    <div v-if="person" class="card card-pad">
+      <PersonActionPanel :person="person" @close="goBack" @done="goBack" />
+    </div>
+    <div v-else class="card card-pad empty-user">
+      <h1>Person not found</h1>
+      <p class="muted">This person may have been removed or disabled.</p>
+      <router-link to="/checkout" class="btn btn-primary">Back to checkout board</router-link>
+    </div>
+  </div>
 </template>
 
 <script setup>
-import {inject, onBeforeMount, onMounted, ref, computed} from "vue";
-import Numpad from '../components/Numapd.vue'
-import {useRoute} from "vue-router";
-import router from "@/router";
-import uniqid from "uniqid";
-const socket = inject('globalSocket')
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import PersonActionPanel from '../components/PersonActionPanel.vue'
+import useAppState from '../composables/GlobalComposable'
 
-const userInfo = ref({})
-const items = ref([])
-const selectedItem = ref()
-const itemCheckedOut = ref()
-const isLoggedIn = ref(false)
-const pageLoading = ref(true)
+const route = useRoute()
+const router = useRouter()
+const { checkoutUsers } = useAppState()
 
-function setIsLoggedIn(){
-  isLoggedIn.value = true
+const person = computed(() =>
+  checkoutUsers.value.find((u) => u.id === route.params.id) || null
+)
+
+function goBack() {
+  router.push('/checkout')
 }
-
-onMounted(() => {
-  // console.log(isLoggedIn)
-  // const id = router.currentRoute.value.params.id
-  const id = useRoute().params.id
-
-  // socket.emit('getUserById', id, (res) => {
-  //   userInfo.value = res
-  // })
-
-  socket.emit('getSingleUserItemAndTimeByUserId', id, (res) => {
-    userInfo.value = res
-    if(res.item !== null){
-      itemCheckedOut.value = res.item.itemName
-    }
-    if(!userInfo.value.userPin){
-      isLoggedIn.value = true
-    }
-    pageLoading.value = false
-  })
-  socket.emit('getAllItems', (res) => {
-    items.value = res
-  })
-})
-
-const computedItems = computed(() => {
-  let selectItems = []
-  for(var item of items.value){
-    if(item.isTimed)
-      item.itemName = item.itemName + ' (Timed)'
-    selectItems.push(item)
-  }
-  return selectItems
-})
-
-function checkoutOrCheckIn(){
-  // console.log(itemCheckedOut)
-  if(itemCheckedOut.value){
-    let checkIn = userInfo.value.userItemAssociation.id
-    socket.emit('checkInItem', checkIn, (res) => {
-      router.back()
-      // router.push('/checkout')
-    })
-  }
-  else{
-    let checkout = {
-      userId: userInfo.value.id,
-      itemId: selectedItem.value.id,
-      associationId: uniqid()
-    }
-
-    socket.emit('checkoutItem', checkout, (res) => {
-      router.back()
-      // router.push('/checkout')
-    })
-  }
-
-  // console.log(userId, itemId)
-
-}
-
 </script>
 
 <style scoped>
+.user-page {
+  max-width: 480px;
+  margin: 12px auto 0;
+}
 
+.empty-user {
+  text-align: center;
+}
+
+.empty-user h1 {
+  margin: 0 0 8px;
+  font-size: 1.35rem;
+}
+
+.empty-user p {
+  margin: 0 0 20px;
+}
 </style>

@@ -1,35 +1,22 @@
-import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
-import StartView from '../views/StartView.vue'
 import SetupView from '../views/SetupView.vue'
-import SettingsView from '../views/SettingsView.vue'
-import AdminView from '../views/AdminView.vue'
 import CheckoutView from '../views/CheckoutView.vue'
 import UserView from '../views/UserView.vue'
+import AdminView from '../views/AdminView.vue'
 
 const router = createRouter({
-  // history: createWebHistory(import.meta.env.BASE_URL),
   history: createWebHistory(),
   routes: [
     {
       path: '/',
-      name: 'start',
-      component: StartView
+      name: 'home',
+      component: HomeView
     },
     {
       path: '/setup',
       name: 'setup',
       component: SetupView
-    },
-    {
-      path: '/settings',
-      name: 'settings',
-      component: SettingsView
-    },
-    {
-      path: '/admin',
-      name: 'admin',
-      component: AdminView
     },
     {
       path: '/checkout',
@@ -42,12 +29,17 @@ const router = createRouter({
       component: UserView
     },
     {
-      path: '/about',
-      name: 'about',
-      // route level code-splitting
-      // this generates a separate chunk (About.[hash].js) for this route
-      // which is lazy-loaded when the route is visited.
-      component: () => import('../views/AboutView.vue')
+      path: '/admin',
+      name: 'admin',
+      component: AdminView
+    },
+    {
+      path: '/settings',
+      redirect: { path: '/admin', query: { tab: 'settings' } }
+    },
+    {
+      path: '/:pathMatch(.*)*',
+      redirect: '/'
     }
   ]
 })
