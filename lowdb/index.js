@@ -4,7 +4,7 @@ import { Low } from 'lowdb'
 import { JSONFile } from 'lowdb/node'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
-const file = join(__dirname, 'db.json')
+const file = process.env.DB_FILE || (process.env.K_SERVICE ? '/tmp/expressacc-db.json' : join(__dirname, 'db.json'))
 
 const adapter = new JSONFile(file)
 const db = new Low(adapter)

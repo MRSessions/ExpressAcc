@@ -5,6 +5,7 @@
    "type": "module",
    "exports": "./index.js",
    "scripts": {
+      "start": "node index.js",
       "dev": "npm --prefix ./client/ run ebuild && node index.js",
       "setup": "echo npm install for server: && npm i && echo npm install for client && npm --prefix ./client/ i"
    },

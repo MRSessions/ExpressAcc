@@ -49,6 +49,6 @@ setInterval(async () => {
 }, 1000)
 
 const PORT = Number(process.env.PORT) || 3001
-server.listen(PORT, () => {
-  console.log(`ExpressAcc listening on http://localhost:${PORT}`)
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`ExpressAcc listening on http://0.0.0.0:${PORT}`)
 })
